@@ -1,17 +1,18 @@
 const userModel = require('../models/user.model');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const foodPartnerModel = require('../models/foodpartner.model'); 
+const foodPartnerModel = require('../models/foodpartner.model');
 
 async function registerUser(req, res) {
+    try {
 
-    const { fullName, email, password } = req.body;
-    const isUserAlreadyExists = await userModel.findOne({
-         email
+        const { fullName, email, password } = req.body;
+        const isUserAlreadyExists = await userModel.findOne({
+            email
         })
 
-        if(isUserAlreadyExists){
-            return res.status(400).json ({
+        if (isUserAlreadyExists){
+            return res.status(400).json({
                 message:"User already exists"
             })
         }
@@ -23,7 +24,7 @@ async function registerUser(req, res) {
             password:hashedPassword
         })
 
-        const token = jwt.sign({id: user._id }, "process.env.JWT_SECRET" )
+        const token = jwt.sign({id: user._id}, process.env.JWT_SECRET)
 
         res.cookie("token", token)
 
@@ -36,17 +37,25 @@ async function registerUser(req, res) {
             }
         })
 
+    }
+    catch (error) {
+        console.error("Error in registerUser:", error);
+        res.status(500).json({
+            message: "Internal server error",
+            error: error.message
+        });
+    }
 }
 
 
 async function loginUser(req, res) {
 
-    const { email, password } = req.body;  
+    const { email, password } = req.body;
     const user = await userModel.findOne({ email });
 
-    if (!user) { 
-        return res.status(400).json({ 
-            message: "Invalid email or password" 
+    if (!user) {
+        return res.status(400).json({
+            message: "Invalid email or password"
         });
     }
 
@@ -54,12 +63,12 @@ async function loginUser(req, res) {
     const isPasswordValid = await bcrypt.compare(password, user.password);
 
     if (!isPasswordValid) {
-        return res.status(400).json({ 
-            message: "Invalid email or password" 
+        return res.status(400).json({
+            message: "Invalid email or password"
         });
     }
 
-    const token = jwt.sign({ id: user._id }, "process.env.JWT_SECRET");
+    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET);
 
     res.cookie("token", token)
 
@@ -82,52 +91,52 @@ function logoutUser(req, res) {
 
 async function registerFoodPartner(req, res) {
 
-    const { name,contactName,phone,address, email, password } = req.body;
+    const { name, contactName, phone, address, email, password } = req.body;
     const isAccountAlreadyExists = await foodPartnerModel.findOne({
-            email   
+        email
+    })
+
+    if (isAccountAlreadyExists) {
+        return res.status(400).json({
+            message: "Account already exists"
         })
+    }
 
-        if(isAccountAlreadyExists){
-            return res.status(400).json ({
-                message:"Account already exists"
-            })
-        }  
-        
-        const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword = await bcrypt.hash(password, 10);
 
-        const foodPartner = await foodPartnerModel.create({
-            name,
-            email,
-            password : hashedPassword,
-            contactName,
-            phone,
-            address
-        })
-        const token = jwt.sign({id: foodPartner._id }, process.env.JWT_SECRET )
+    const foodPartner = await foodPartnerModel.create({
+        name,
+        email,
+        password: hashedPassword,
+        contactName,
+        phone,
+        address
+    })
+    const token = jwt.sign({ id: foodPartner._id }, process.env.JWT_SECRET)
 
-        res.cookie("token", token)      
+    res.cookie("token", token)
 
-        res.status(201).json({
-            message: "Food Partner Registered Successfully",
-            foodPartner: {
-                id: foodPartner._id,    
-                name: foodPartner.name,
-                email: foodPartner.email,
-                contactName: foodPartner.contactName,
-                phone: foodPartner.phone,
-                address: foodPartner.address
-            }
-        })  
+    res.status(201).json({
+        message: "Food Partner Registered Successfully",
+        foodPartner: {
+            id: foodPartner._id,
+            name: foodPartner.name,
+            email: foodPartner.email,
+            contactName: foodPartner.contactName,
+            phone: foodPartner.phone,
+            address: foodPartner.address
+        }
+    })
 }
 
 
-async function loginFoodPartner(req, res) { 
+async function loginFoodPartner(req, res) {
     const { email, password } = req.body;
     const foodPartner = await foodPartnerModel.findOne({ email });
 
-    if (!foodPartner) { 
-        return res.status(400).json({ 
-            message: "Invalid email or password" 
+    if (!foodPartner) {
+        return res.status(400).json({
+            message: "Invalid email or password"
         });
     }
 

@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import AppRoutes from './routes/AppRoutes';
 import './styles/theme.css';
 import './styles/auth.css';
+import './styles/dashboard.css';
 
 function App() {
   return (

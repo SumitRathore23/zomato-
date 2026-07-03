@@ -1,9 +1,45 @@
 // Updated src/pages/FoodPartnerLogin.jsx
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import api from '../utils/api';
 
 const FoodPartnerLogin = () => {
+  const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setSuccess('');
+
+    if (!email || !password) {
+      setError('Please fill in all fields');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const res = await api.post('/api/auth/food-partner/login', { email, password });
+      setSuccess('Logged in successfully! Redirecting...');
+      
+      // Store partner details in localStorage
+      localStorage.setItem('partner', JSON.stringify(res.data.foodPartner));
+      localStorage.setItem('userType', 'partner');
+
+      setTimeout(() => {
+        navigate('/food-partner/dashboard');
+      }, 1500);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Invalid email or password. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <div className="auth-container partner-bg">
@@ -28,13 +64,44 @@ const FoodPartnerLogin = () => {
           <p>Login to manage your restaurant</p>
         </div>
 
-        <form className="auth-form">
+        {error && (
+          <div className="form-info-box error-box" style={{
+            background: 'rgba(239, 68, 68, 0.1)',
+            border: '1px solid var(--error)',
+            padding: 'var(--spacing-md)',
+            borderRadius: 'var(--border-radius-md)',
+            color: 'var(--error)',
+            marginBottom: 'var(--spacing-md)',
+            fontSize: '0.875rem'
+          }}>
+            ⚠️ {error}
+          </div>
+        )}
+
+        {success && (
+          <div className="form-info-box success-box" style={{
+            background: 'rgba(16, 185, 129, 0.1)',
+            border: '1px solid var(--success)',
+            padding: 'var(--spacing-md)',
+            borderRadius: 'var(--border-radius-md)',
+            color: 'var(--success)',
+            marginBottom: 'var(--spacing-md)',
+            fontSize: '0.875rem'
+          }}>
+            ✅ {success}
+          </div>
+        )}
+
+        <form className="auth-form" onSubmit={handleSubmit}>
           <div className="form-group float-label-group">
             <input
               type="email"
               id="email"
               placeholder=" "
               className="form-input"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
             />
             <label htmlFor="email">Business Email</label>
             <span className="focus-border"></span>
@@ -46,12 +113,16 @@ const FoodPartnerLogin = () => {
               id="password"
               placeholder=" "
               className="form-input"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
             />
             <label htmlFor="password">Password</label>
             <button 
               type="button" 
               className="toggle-password"
               onClick={() => setShowPassword(!showPassword)}
+              style={{ right: '1rem', background: 'none', border: 'none', position: 'absolute', top: '50%', transform: 'translateY(-50%)', cursor: 'pointer' }}
             >
               {showPassword ? '🙈' : '👁️'}
             </button>
@@ -67,9 +138,19 @@ const FoodPartnerLogin = () => {
             <a href="#" className="forgot-link link-effect">Forgot Password?</a>
           </div>
 
-          <button type="button" className="btn-primary btn-full shine">
-            <span className="btn-text">Partner Sign In</span>
-            <span className="btn-icon">→</span>
+          <button 
+            type="submit" 
+            className={`btn-primary btn-full shine ${isLoading ? 'loading' : ''}`}
+            disabled={isLoading}
+          >
+            {isLoading ? (
+              <div className="spinner"></div>
+            ) : (
+              <>
+                <span className="btn-text">Partner Sign In</span>
+                <span className="btn-icon">→</span>
+              </>
+            )}
           </button>
         </form>
 
@@ -96,8 +177,8 @@ const FoodPartnerLogin = () => {
             <span>🍽️ Looking for great food delivery?</span>
             <Link to="/user/login" className="link-effect user-link">Login as Normal User</Link>
           </div>
-          <div className="auth-switch-row">
-            <span>✨ New to FoodieHub?</span>
+          <div className="auth-switch-row" style={{ marginTop: 'var(--spacing-sm)', textAlign: 'center', fontSize: '0.8125rem' }}>
+            <span>✨ New to FoodieHub? </span>
             <Link to="/user/register" className="link-effect user-link">Register as Normal User</Link>
           </div>
         </div>

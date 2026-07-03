@@ -1,15 +1,43 @@
 // Updated src/pages/UserLogin.jsx
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import api from '../utils/api';
 
 const UserLogin = () => {
+  const navigate = useNavigate();
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setError('');
+    setSuccess('');
+
+    if (!email || !password) {
+      setError('Please fill in all fields');
+      return;
+    }
+
     setIsLoading(true);
-    setTimeout(() => setIsLoading(false), 1000);
+    try {
+      const res = await api.post('/api/auth/user/login', { email, password });
+      setSuccess('Logged in successfully! Redirecting...');
+      
+      // Store user details in localStorage
+      localStorage.setItem('user', JSON.stringify(res.data.user));
+      localStorage.setItem('userType', 'user');
+
+      setTimeout(() => {
+        navigate('/user/dashboard');
+      }, 1500);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Invalid email or password. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -37,6 +65,34 @@ const UserLogin = () => {
           <p>Login to your account</p>
         </div>
 
+        {error && (
+          <div className="form-info-box error-box" style={{
+            background: 'rgba(239, 68, 68, 0.1)',
+            border: '1px solid var(--error)',
+            padding: 'var(--spacing-md)',
+            borderRadius: 'var(--border-radius-md)',
+            color: 'var(--error)',
+            marginBottom: 'var(--spacing-md)',
+            fontSize: '0.875rem'
+          }}>
+            ⚠️ {error}
+          </div>
+        )}
+
+        {success && (
+          <div className="form-info-box success-box" style={{
+            background: 'rgba(16, 185, 129, 0.1)',
+            border: '1px solid var(--success)',
+            padding: 'var(--spacing-md)',
+            borderRadius: 'var(--border-radius-md)',
+            color: 'var(--success)',
+            marginBottom: 'var(--spacing-md)',
+            fontSize: '0.875rem'
+          }}>
+            ✅ {success}
+          </div>
+        )}
+
         <form className="auth-form" onSubmit={handleSubmit}>
           <div className="form-group float-label-group">
             <input
@@ -46,6 +102,7 @@ const UserLogin = () => {
               className="form-input"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              required
             />
             <label htmlFor="email">Email Address</label>
             <span className="focus-border"></span>
@@ -57,6 +114,9 @@ const UserLogin = () => {
               id="password"
               placeholder=" "
               className="form-input"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
             />
             <label htmlFor="password">Password</label>
             <span className="focus-border"></span>

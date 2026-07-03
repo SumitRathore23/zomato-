@@ -1,11 +1,16 @@
 // Updated src/pages/FoodPartnerRegister.jsx
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import api from '../utils/api';
 
 const FoodPartnerRegister = () => {
+  const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(1);
   const [selectedCuisines, setSelectedCuisines] = useState([]);
   const [passwordStrength, setPasswordStrength] = useState(0);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     contactName: '',
@@ -52,13 +57,48 @@ const FoodPartnerRegister = () => {
   };
 
   const isStep2Valid = () => {
-    return formData.phone && formData.address && formData.email;
+    return formData.phone && formData.address && formData.email && formData.email.includes('@');
   };
 
   const isStep3Valid = () => {
     return formData.password && formData.confirmPassword && 
            formData.password === formData.confirmPassword &&
            passwordStrength >= 2;
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (currentStep < 3) return; // Only submit on final step
+    
+    setError('');
+    setSuccess('');
+
+    if (!isStep3Valid()) {
+      setError('Please ensure passwords match and meet strength requirements');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const payload = {
+        name: formData.name,
+        contactName: formData.contactName,
+        phone: formData.phone,
+        address: formData.address,
+        email: formData.email,
+        password: formData.password
+      };
+      
+      const res = await api.post('/api/auth/food-partner/register', payload);
+      setSuccess(res.data.message || 'Restaurant registered successfully! Redirecting...');
+      setTimeout(() => {
+        navigate('/food-partner/login');
+      }, 2000);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to register restaurant. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -99,7 +139,35 @@ const FoodPartnerRegister = () => {
           <p>Join as a food partner</p>
         </div>
 
-        <form className="auth-form">
+        {error && (
+          <div className="form-info-box error-box" style={{
+            background: 'rgba(239, 68, 68, 0.1)',
+            border: '1px solid var(--error)',
+            padding: 'var(--spacing-md)',
+            borderRadius: 'var(--border-radius-md)',
+            color: 'var(--error)',
+            marginBottom: 'var(--spacing-md)',
+            fontSize: '0.875rem'
+          }}>
+            ⚠️ {error}
+          </div>
+        )}
+
+        {success && (
+          <div className="form-info-box success-box" style={{
+            background: 'rgba(16, 185, 129, 0.1)',
+            border: '1px solid var(--success)',
+            padding: 'var(--spacing-md)',
+            borderRadius: 'var(--border-radius-md)',
+            color: 'var(--success)',
+            marginBottom: 'var(--spacing-md)',
+            fontSize: '0.875rem'
+          }}>
+            ✅ {success}
+          </div>
+        )}
+
+        <form className="auth-form" onSubmit={handleSubmit}>
           {currentStep === 1 && (
             <div className="step-content fade-in">
               <div className="form-group float-label-group">
@@ -262,7 +330,7 @@ const FoodPartnerRegister = () => {
                 )}
               </div>
 
-              <div className="form-info-box">
+              <div className="form-info-box" style={{ marginTop: 'var(--spacing-md)' }}>
                 <div className="info-icon">ℹ️</div>
                 <div className="info-content">
                   <strong>Password Requirements:</strong>
@@ -297,11 +365,11 @@ const FoodPartnerRegister = () => {
               </button>
             ) : (
               <button 
-                type="button" 
-                className={`btn-primary btn-full pulse-on-hover ${!isStep3Valid() ? 'disabled' : ''}`}
-                disabled={!isStep3Valid()}
+                type="submit" 
+                className={`btn-primary btn-full pulse-on-hover ${!isStep3Valid() || isLoading ? 'disabled' : ''}`}
+                disabled={!isStep3Valid() || isLoading}
               >
-                Register Partner Account
+                {isLoading ? <div className="spinner"></div> : 'Register Partner Account'}
               </button>
             )}
           </div>
@@ -309,7 +377,7 @@ const FoodPartnerRegister = () => {
 
         <div className="auth-footer">
           <p>
-            Already have a partner account? <Link to="/partner/login" className="link-effect">Login</Link>
+            Already have a partner account? <Link to="/food-partner/login" className="link-effect">Login</Link>
           </p>
           <div className="auth-switch">
             <span>🍽️ Love discovering new restaurants?</span>

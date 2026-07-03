@@ -21,6 +21,7 @@ const upload = multer({
 // POST /api/food/
 router.post(
     '/',
+    authFoodPartnerMiddleware,
     upload.single("file"),
     createFood
 );

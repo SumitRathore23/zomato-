@@ -1,10 +1,21 @@
 // Updated src/pages/UserRegister.jsx
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import Axios from 'axios';
+import { Link, useNavigate } from 'react-router-dom';
+import api from '../utils/api';
 
 const UserRegister = () => {
+  const navigate = useNavigate();
   const [isHovered, setIsHovered] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [formData, setFormData] = useState({
+    fullName: "",
+    email: "",
+    phone: "",
+    password: ""
+  });
+
   const [passwordStrength, setPasswordStrength] = useState(0);
 
   const checkPasswordStrength = (password) => {
@@ -14,6 +25,42 @@ const UserRegister = () => {
     if (password.match(/[0-9]/)) strength++;
     if (password.match(/[^a-zA-Z0-9]/)) strength++;
     setPasswordStrength(strength);
+  };
+
+  const handleInputChange = (e) => {
+    const { id, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [id]: value
+    }));
+
+    if (id === 'password') {
+      checkPasswordStrength(value);
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setSuccess('');
+
+    if (!formData.fullName || !formData.email || !formData.phone || !formData.password) {
+      setError('Please fill in all fields');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const res = await api.post('/api/auth/user/register', formData);
+      setSuccess(res.data.message || 'Registration successful! Redirecting to login...');
+      setTimeout(() => {
+        navigate('/user/login');
+      }, 2000);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Something went wrong. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -41,13 +88,44 @@ const UserRegister = () => {
           <p className="fade-in">Join as a food lover</p>
         </div>
 
-        <form className="auth-form">
+        {error && (
+          <div className="form-info-box error-box" style={{
+            background: 'rgba(239, 68, 68, 0.1)',
+            border: '1px solid var(--error)',
+            padding: 'var(--spacing-md)',
+            borderRadius: 'var(--border-radius-md)',
+            color: 'var(--error)',
+            marginBottom: 'var(--spacing-md)',
+            fontSize: '0.875rem'
+          }}>
+            ⚠️ {error}
+          </div>
+        )}
+
+        {success && (
+          <div className="form-info-box success-box" style={{
+            background: 'rgba(16, 185, 129, 0.1)',
+            border: '1px solid var(--success)',
+            padding: 'var(--spacing-md)',
+            borderRadius: 'var(--border-radius-md)',
+            color: 'var(--success)',
+            marginBottom: 'var(--spacing-md)',
+            fontSize: '0.875rem'
+          }}>
+            ✅ {success}
+          </div>
+        )}
+
+        <form className="auth-form" onSubmit={handleSubmit}>
           <div className="form-group float-label-group">
             <input
               type="text"
               id="fullName"
               placeholder=" "
               className="form-input"
+              value={formData.fullName}
+              onChange={handleInputChange}
+              required
             />
             <label htmlFor="fullName">Full Name</label>
             <span className="focus-border"></span>
@@ -59,6 +137,9 @@ const UserRegister = () => {
               id="email"
               placeholder=" "
               className="form-input"
+              value={formData.email}
+              onChange={handleInputChange}
+              required
             />
             <label htmlFor="email">Email Address</label>
             <span className="focus-border"></span>
@@ -70,6 +151,9 @@ const UserRegister = () => {
               id="phone"
               placeholder=" "
               className="form-input"
+              value={formData.phone}
+              onChange={handleInputChange}
+              required
             />
             <label htmlFor="phone">Phone Number</label>
             <span className="focus-border"></span>
@@ -81,7 +165,9 @@ const UserRegister = () => {
               id="password"
               placeholder=" "
               className="form-input"
-              onChange={(e) => checkPasswordStrength(e.target.value)}
+              value={formData.password}
+              onChange={handleInputChange}
+              required
             />
             <label htmlFor="password">Password</label>
             <span className="focus-border"></span>
@@ -101,13 +187,20 @@ const UserRegister = () => {
           </div>
 
           <button 
-            type="button" 
+            type="submit" 
             className="btn-primary btn-full glow-on-hover"
+            disabled={isLoading}
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
           >
-            <span className="btn-text">Sign Up</span>
-            <span className="btn-icon">→</span>
+            {isLoading ? (
+              <div className="spinner"></div>
+            ) : (
+              <>
+                <span className="btn-text">Sign Up</span>
+                <span className="btn-icon">→</span>
+              </>
+            )}
           </button>
         </form>
 
@@ -125,4 +218,4 @@ const UserRegister = () => {
   );
 };
 
-export default UserRegister;
+export default UserRegister;
