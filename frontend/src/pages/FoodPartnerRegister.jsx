@@ -1,5 +1,5 @@
 // Updated src/pages/FoodPartnerRegister.jsx
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../utils/api';
 
@@ -57,7 +57,8 @@ const FoodPartnerRegister = () => {
   };
 
   const isStep2Valid = () => {
-    return formData.phone && formData.address && formData.email && formData.email.includes('@');
+    const isPhoneValid = /^\d{10}$/.test(formData.phone);
+    return isPhoneValid && formData.address && formData.email && formData.email.includes('@');
   };
 
   const isStep3Valid = () => {
@@ -67,7 +68,7 @@ const FoodPartnerRegister = () => {
   };
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
+    if (e) e.preventDefault();
     if (currentStep < 3) return; // Only submit on final step
     
     setError('');
@@ -232,6 +233,9 @@ const FoodPartnerRegister = () => {
                 />
                 <label htmlFor="phone">Phone Number *</label>
                 <span className="focus-border"></span>
+                {formData.phone && !/^\d{10}$/.test(formData.phone) && (
+                  <div className="field-error">Please enter a valid 10-digit phone number</div>
+                )}
               </div>
 
               <div className="form-group float-label-group">
@@ -335,10 +339,18 @@ const FoodPartnerRegister = () => {
                 <div className="info-content">
                   <strong>Password Requirements:</strong>
                   <ul>
-                    <li>✓ At least 6 characters long</li>
-                    <li>✓ Contains uppercase and lowercase letters</li>
-                    <li>✓ Includes at least one number</li>
-                    <li>✓ Has a special character (!@#$%^&*)</li>
+                    <li style={{ color: formData.password && formData.password.length >= 6 ? 'var(--success)' : 'inherit' }}>
+                      {formData.password && formData.password.length >= 6 ? '✓' : '✗'} At least 6 characters long
+                    </li>
+                    <li style={{ color: formData.password && (/[a-z]/.test(formData.password) && /[A-Z]/.test(formData.password)) ? 'var(--success)' : 'inherit' }}>
+                      {formData.password && (/[a-z]/.test(formData.password) && /[A-Z]/.test(formData.password)) ? '✓' : '✗'} Contains uppercase and lowercase letters
+                    </li>
+                    <li style={{ color: formData.password && /[0-9]/.test(formData.password) ? 'var(--success)' : 'inherit' }}>
+                      {formData.password && /[0-9]/.test(formData.password) ? '✓' : '✗'} Includes at least one number
+                    </li>
+                    <li style={{ color: formData.password && /[^a-zA-Z0-9]/.test(formData.password) ? 'var(--success)' : 'inherit' }}>
+                      {formData.password && /[^a-zA-Z0-9]/.test(formData.password) ? '✓' : '✗'} Has a special character (!@#$%^&*)
+                    </li>
                   </ul>
                 </div>
               </div>
@@ -365,9 +377,10 @@ const FoodPartnerRegister = () => {
               </button>
             ) : (
               <button 
-                type="submit" 
+                type="button" 
                 className={`btn-primary btn-full pulse-on-hover ${!isStep3Valid() || isLoading ? 'disabled' : ''}`}
                 disabled={!isStep3Valid() || isLoading}
+                onClick={handleSubmit}
               >
                 {isLoading ? <div className="spinner"></div> : 'Register Partner Account'}
               </button>

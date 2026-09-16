@@ -1,5 +1,5 @@
 // Updated src/pages/UserLogin.jsx
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../utils/api';
 
@@ -13,17 +13,21 @@ const UserLogin = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    console.log("UserLogin handleSubmit triggered. Email:", email);
     setError('');
     setSuccess('');
 
     if (!email || !password) {
+      console.warn("UserLogin validation failed: email or password missing");
       setError('Please fill in all fields');
       return;
     }
 
     setIsLoading(true);
     try {
+      console.log("Sending POST request to /api/auth/user/login...");
       const res = await api.post('/api/auth/user/login', { email, password });
+      console.log("Login API response:", res.data);
       setSuccess('Logged in successfully! Redirecting...');
       
       // Store user details in localStorage
@@ -34,9 +38,11 @@ const UserLogin = () => {
         navigate('/user/dashboard');
       }, 1500);
     } catch (err) {
+      console.error("Login error encountered:", err);
       setError(err.response?.data?.message || 'Invalid email or password. Please try again.');
     } finally {
       setIsLoading(false);
+      console.log("UserLogin handleSubmit execution completed");
     }
   };
 

@@ -1,11 +1,10 @@
 // Updated src/pages/UserRegister.jsx
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../utils/api';
 
 const UserRegister = () => {
   const navigate = useNavigate();
-  const [isHovered, setIsHovered] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -41,25 +40,31 @@ const UserRegister = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    console.log("handleSubmit triggered. Form data:", formData);
     setError('');
     setSuccess('');
 
     if (!formData.fullName || !formData.email || !formData.phone || !formData.password) {
+      console.warn("Validation failed: missing fields");
       setError('Please fill in all fields');
       return;
     }
 
     setIsLoading(true);
     try {
+      console.log("Sending POST request to /api/auth/user/register...");
       const res = await api.post('/api/auth/user/register', formData);
+      console.log("Registration API response:", res.data);
       setSuccess(res.data.message || 'Registration successful! Redirecting to login...');
       setTimeout(() => {
         navigate('/user/login');
       }, 2000);
     } catch (err) {
+      console.error("Registration error encountered:", err);
       setError(err.response?.data?.message || 'Something went wrong. Please try again.');
     } finally {
       setIsLoading(false);
+      console.log("handleSubmit execution completed");
     }
   };
 
@@ -190,8 +195,6 @@ const UserRegister = () => {
             type="submit" 
             className="btn-primary btn-full glow-on-hover"
             disabled={isLoading}
-            onMouseEnter={() => setIsHovered(true)}
-            onMouseLeave={() => setIsHovered(false)}
           >
             {isLoading ? (
               <div className="spinner"></div>

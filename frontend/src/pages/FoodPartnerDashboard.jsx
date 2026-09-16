@@ -1,10 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../utils/api';
 
 const FoodPartnerDashboard = () => {
   const navigate = useNavigate();
-  const [partner, setPartner] = useState(null);
+  const [partner] = useState(() => {
+    const storedPartner = localStorage.getItem('partner');
+    const storedUserType = localStorage.getItem('userType');
+    return (storedPartner && storedUserType === 'partner') ? JSON.parse(storedPartner) : null;
+  });
   const [foods, setFoods] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -18,24 +22,7 @@ const FoodPartnerDashboard = () => {
   const [foodFile, setFoodFile] = useState(null);
   const [filePreview, setFilePreview] = useState(null);
 
-  useEffect(() => {
-    // Check if partner is logged in
-    const storedPartner = localStorage.getItem('partner');
-    const storedUserType = localStorage.getItem('userType');
-
-    if (!storedPartner || storedUserType !== 'partner') {
-      localStorage.removeItem('partner');
-      localStorage.removeItem('userType');
-      navigate('/food-partner/login');
-      return;
-    }
-
-    setPartner(JSON.parse(storedPartner));
-    fetchFoods();
-  }, [navigate]);
-
   const fetchFoods = async () => {
-    setIsLoading(true);
     try {
       const res = await api.get('/api/food');
       setFoods(res.data.food || []);
@@ -46,6 +33,19 @@ const FoodPartnerDashboard = () => {
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    // Check if partner is logged in
+    if (!partner) {
+      localStorage.removeItem('partner');
+      localStorage.removeItem('userType');
+      navigate('/food-partner/login');
+      return;
+    }
+
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchFoods();
+  }, [partner, navigate]);
 
   const handleFileChange = (e) => {
     const file = e.target.files[0];
@@ -74,7 +74,7 @@ const FoodPartnerDashboard = () => {
 
     setIsSubmitting(true);
     try {
-      const res = await api.post('/api/food', formData, {
+      await api.post('/api/food', formData, {
         headers: {
           'Content-Type': 'multipart/form-data'
         }
@@ -84,6 +84,7 @@ const FoodPartnerDashboard = () => {
       setFoodDesc('');
       setFoodFile(null);
       setFilePreview(null);
+      setIsLoading(true);
       fetchFoods(); // Reload the list
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to add food item. Please try again.');

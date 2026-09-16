@@ -1,33 +1,21 @@
-import React, { useState, useEffect } from 'react';
+
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../utils/api';
 
 const UserDashboard = () => {
   const navigate = useNavigate();
-  const [user, setUser] = useState(null);
+  const [user] = useState(() => {
+    const storedUser = localStorage.getItem('user');
+    const storedUserType = localStorage.getItem('userType');
+    return (storedUser && storedUserType === 'user') ? JSON.parse(storedUser) : null;
+  });
   const [foods, setFoods] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [logoutLoading, setLogoutLoading] = useState(false);
 
-  useEffect(() => {
-    // Check if user is logged in
-    const storedUser = localStorage.getItem('user');
-    const storedUserType = localStorage.getItem('userType');
-
-    if (!storedUser || storedUserType !== 'user') {
-      localStorage.removeItem('user');
-      localStorage.removeItem('userType');
-      navigate('/user/login');
-      return;
-    }
-
-    setUser(JSON.parse(storedUser));
-    fetchFoods();
-  }, [navigate]);
-
   const fetchFoods = async () => {
-    setIsLoading(true);
     try {
       const res = await api.get('/api/food');
       setFoods(res.data.food || []);
@@ -38,6 +26,19 @@ const UserDashboard = () => {
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    // Check if user is logged in
+    if (!user) {
+      localStorage.removeItem('user');
+      localStorage.removeItem('userType');
+      navigate('/user/login');
+      return;
+    }
+
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchFoods();
+  }, [user, navigate]);
 
   const handleLogout = async () => {
     setLogoutLoading(true);
